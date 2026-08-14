@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { loginUser } from '../../redux/slices/authSlice';
+import { loginUser, setDemoUser } from '../../redux/slices/authSlice';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
-import { Mail, Lock, LogIn } from 'lucide-react';
+import { Mail, Lock, LogIn, Zap } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 const LoginPage = () => {
   const dispatch = useDispatch();
@@ -34,6 +35,12 @@ const LoginPage = () => {
         navigate('/dashboard');
       }
     }
+  };
+
+  const handleQuickDemoAccess = () => {
+    dispatch(setDemoUser());
+    toast.success('Bypassed login - Entered Trader Dashboard');
+    navigate('/dashboard');
   };
 
   return (
@@ -100,6 +107,16 @@ const LoginPage = () => {
         >
           Sign In
         </Button>
+
+        {/* TEMPORARY QUICK BYPASS DEMO BUTTON */}
+        <button
+          type="button"
+          onClick={handleQuickDemoAccess}
+          className="w-full py-2.5 px-4 rounded-xl bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500 hover:text-white font-extrabold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+        >
+          <Zap className="w-4 h-4 fill-current" />
+          <span>⚡ Skip Login & Go to Dashboard (Demo Mode)</span>
+        </button>
 
         <div className="text-center text-xs text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-[#1F3A2E] pt-4 flex items-center justify-center gap-1.5">
           <span>Don't have an account?</span>

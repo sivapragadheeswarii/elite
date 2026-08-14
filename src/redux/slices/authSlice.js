@@ -117,6 +117,19 @@ const authSlice = createSlice({
     clearError: (state) => {
       state.error = null;
     },
+    setDemoUser: (state) => {
+      state.loading = false;
+      state.isAuthenticated = true;
+      state.user = {
+        _id: 'demo-user-id',
+        name: 'Demo Trader',
+        email: 'demo@trading.com',
+        role: 'trader',
+        subscriptionStatus: 'free_trial',
+        subscriptionPlan: '1 Year Free Trial',
+        createdAt: new Date().toISOString(),
+      };
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -194,5 +207,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { clearError } = authSlice.actions;
+export const { clearError, setDemoUser } = authSlice.actions;
 export default authSlice.reducer;
