@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { Plus, User, Building2, ChevronDown, Check, ShieldCheck, Bell, Menu } from 'lucide-react';
+import { Plus, User, Building2, ChevronDown, Check, ShieldCheck, Bell, Menu, Crown } from 'lucide-react';
 import { setSelectedAccount } from '../../redux/slices/accountSlice';
 import CreateAccountModal from '../account/CreateAccountModal';
 
@@ -213,14 +213,18 @@ const Navbar = ({ onToggleMobileSidebar }) => {
           </Link>
         )}
 
-        {/* Subscription Plan Status Badge (Traders only) */}
+        {/* Subscription Icon Button (Traders only) */}
         {subBadge && (
           <Link
             to="/subscription"
-            className={`px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-xl text-[9.5px] sm:text-xs font-black border uppercase tracking-wider shrink-0 flex items-center gap-1.5 shadow-2xs hover:scale-105 transition-all cursor-pointer ${subBadge.color}`}
-            title="Click to View Subscription & Pricing Plans"
+            className="p-1.5 sm:p-2 rounded-xl bg-slate-100 dark:bg-[#12231C] text-slate-700 dark:text-[#94A3B8] border border-[#E2E8F0] dark:border-[#1F3A2E] hover:bg-slate-200 dark:hover:bg-[#172D24] transition-all cursor-pointer relative group shrink-0"
+            title={`Subscription: ${subBadge.text}`}
+            aria-label="Subscription & Pricing Plans"
           >
-            <span>{subBadge.text}</span>
+            <Crown className="w-4 h-4 text-amber-500 fill-amber-500/20 group-hover:scale-110 transition-transform" />
+            {subBadge.isExpired && (
+              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#0D1B15] animate-pulse" />
+            )}
           </Link>
         )}
 
