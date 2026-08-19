@@ -19,6 +19,7 @@ import {
   Tag,
   Edit3,
   ChevronLeft,
+  Compass,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -216,6 +217,14 @@ const QuickActionsGrid = () => {
       iconBg: 'bg-white/20 text-white',
     },
     {
+      id: 'strategy',
+      label: 'Strategy Builder',
+      icon: Compass,
+      link: '/journal/strategies',
+      color: 'bg-white dark:bg-[#0D1B15] text-slate-800 dark:text-[#F8FAFC] hover:bg-slate-50/80 dark:hover:bg-[#12231C] border border-slate-200/80 dark:border-[#1F3A2E] shadow-2xs hover:shadow-md',
+      iconBg: 'bg-teal-50 dark:bg-[#12231C] text-teal-600 dark:text-teal-400',
+    },
+    {
       id: 'journal',
       label: 'Trade Journal',
       icon: BookOpen,
@@ -229,7 +238,7 @@ const QuickActionsGrid = () => {
       icon: Calendar,
       link: '/calendar',
       color: 'bg-white dark:bg-[#0D1B15] text-slate-800 dark:text-[#F8FAFC] hover:bg-slate-50/80 dark:hover:bg-[#12231C] border border-slate-200/80 dark:border-[#1F3A2E] shadow-2xs hover:shadow-md',
-      iconBg: 'bg-purple-50 dark:bg-[#12231C] text-purple-600 dark:text-purple-400',
+      iconBg: 'bg-purple-50 dark:bg-[#12231C] text-purple-600 dark:text-[#94A3B8]',
     },
     {
       id: 'goals',
@@ -270,7 +279,7 @@ const QuickActionsGrid = () => {
         <span className="hidden sm:inline-block text-xs md:text-sm text-[#64748B] dark:text-[#94A3B8] font-bold px-3 py-1 bg-slate-100 dark:bg-[#12231C] border border-[#E2E8F0] dark:border-[#1F3A2E] rounded-full">Fast navigation</span>
       </div>
 
-      <div className="grid grid-cols-3 md:grid-cols-6 gap-2 sm:gap-3.5 w-full">
+      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2 sm:gap-3 w-full">
         {actions.map((action) => {
           const Icon = action.icon;
           const content = (

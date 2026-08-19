@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   PlusCircle,
   History,
+  Compass,
   Bell,
   User,
   TrendingUp,
@@ -22,6 +23,7 @@ const Sidebar = ({ isMobileOpen, onCloseMobile }) => {
     { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
     { label: 'Add Trade', path: '/journal/add', icon: PlusCircle },
     { label: 'Trade History', path: '/journal/history', icon: History },
+    { label: 'Strategy Builder', path: '/journal/strategies', icon: Compass },
     { label: 'Notifications', path: '/notifications', icon: Bell },
     { label: 'Profile', path: '/profile', icon: User },
   ];
@@ -36,11 +38,11 @@ const Sidebar = ({ isMobileOpen, onCloseMobile }) => {
               <TrendingUp className="w-5 h-5 font-bold" />
             </div>
             <div className="flex flex-col">
-              <span className="font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight text-base leading-none">
-                Trade<span className="text-emerald-600 dark:text-[#10B981]">Journal</span>
+              <span className="font-black text-[#0F172A] dark:text-[#F8FAFC] tracking-tight text-base leading-none">
+                EPTS <span className="text-emerald-600 dark:text-[#10B981] font-bold text-xs">v1.0</span>
               </span>
-              <span className="text-[10px] font-bold tracking-wider text-[#64748B] dark:text-[#94A3B8] uppercase">
-                Trading Journal
+              <span className="text-[9px] font-bold tracking-wider text-[#64748B] dark:text-[#94A3B8] uppercase mt-0.5">
+                Elite Performance Tracking System
               </span>
             </div>
           </div>

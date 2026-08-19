@@ -22,6 +22,8 @@ import {
   X,
   PanelLeftClose,
   PanelLeftOpen,
+  GraduationCap,
+  ListChecks,
 } from 'lucide-react';
 import { logoutUser } from '../../redux/slices/authSlice';
 
@@ -71,6 +73,13 @@ const AdminSidebar = ({ isMobileOpen, onCloseMobile, isCompact, onToggleCompact 
       isExpandable: false,
     },
     {
+      id: 'strategyManagement',
+      label: 'Strategy Management',
+      icon: ListChecks,
+      path: '/admin/strategies',
+      isExpandable: false,
+    },
+    {
       id: 'userManagement',
       label: 'User Management',
       icon: Users,
@@ -108,6 +117,13 @@ const AdminSidebar = ({ isMobileOpen, onCloseMobile, isCompact, onToggleCompact 
         { label: 'All Notifications', path: '/admin/notifications', icon: BellRing },
         { label: 'Send Notification', path: '/admin/notifications/send', icon: Send },
       ],
+    },
+    {
+      id: 'enrollment',
+      label: 'Enrollment Management',
+      icon: GraduationCap,
+      path: '/admin/enrollment',
+      isExpandable: false,
     },
     {
       id: 'profile',

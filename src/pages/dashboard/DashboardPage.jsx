@@ -13,6 +13,7 @@ import LongVsShortCard from '../../components/intelligence/LongVsShortCard';
 import SessionPerformanceCard from '../../components/intelligence/SessionPerformanceCard';
 import TopInstrumentsCard from '../../components/intelligence/TopInstrumentsCard';
 import MonthlyPnLBarChart from '../../components/intelligence/MonthlyPnLBarChart';
+import PerformanceSnapshot from '../../components/dashboard/PerformanceSnapshot';
 import BottomNavigation from '../../components/dashboard/BottomNavigation';
 import Loader from '../../components/common/Loader';
 
@@ -66,9 +67,15 @@ const DashboardPage = () => {
         if (tMarket !== 'forex' && tSegment !== 'forex') return false;
       } else if (activeMarket === 'Crypto') {
         if (tMarket !== 'crypto' && tSegment !== 'crypto') return false;
+      } else if (activeMarket === 'Commodity') {
+        if (tMarket !== 'commodity' && tSegment !== 'commodity' && tMarket !== 'mcx') return false;
       } else if (activeMarket === 'Stock / F&O' || activeMarket === 'Stock/F&O') {
-        // Stock / F&O excludes forex & crypto
-        if (tMarket === 'forex' || tSegment === 'forex' || tMarket === 'crypto' || tSegment === 'crypto') {
+        // Stock / F&O excludes forex, crypto & commodity
+        if (
+          tMarket === 'forex' || tSegment === 'forex' ||
+          tMarket === 'crypto' || tSegment === 'crypto' ||
+          tMarket === 'commodity' || tSegment === 'commodity' || tMarket === 'mcx'
+        ) {
           return false;
         }
       }
@@ -81,12 +88,6 @@ const DashboardPage = () => {
         if (sf === 'equity' && tMarket !== 'stock' && tMarket !== 'equity') return false;
       }
 
-      // 3. Year filter
-      if (selectedYear) {
-        const tYear = new Date(t.tradeDate).getFullYear().toString();
-        if (tYear !== selectedYear) return false;
-      }
-
       return true;
     });
   }, [activeTrades, activeMarket, segmentFilter, selectedYear]);
@@ -94,8 +95,30 @@ const DashboardPage = () => {
   // Compute dynamic stats based on filteredTrades
   const displayStats = useMemo(() => {
     let overallPnL = 0;
+    let overallProfit = 0;
+    let overallLoss = 0;
+
     let todayPnL = 0;
+    let todayProfit = 0;
+    let todayLoss = 0;
+    let todayTrades = 0;
+    let todayWins = 0;
+    let todayLosses = 0;
+
     let currentMonthPnL = 0;
+    let monthProfit = 0;
+    let monthLoss = 0;
+    let monthTrades = 0;
+    let monthWins = 0;
+    let monthLosses = 0;
+
+    let lastMonthPnL = 0;
+    let lastMonthProfit = 0;
+    let lastMonthLoss = 0;
+    let lastMonthTrades = 0;
+    let lastMonthWins = 0;
+    let lastMonthLosses = 0;
+
     let winningTrades = 0;
     let losingTrades = 0;
     let totalTrades = filteredTrades.length;
@@ -105,19 +128,61 @@ const DashboardPage = () => {
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
 
+    const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const lastMonth = lastMonthDate.getMonth();
+    const lastMonthYear = lastMonthDate.getFullYear();
+
     filteredTrades.forEach((t) => {
       const pnlVal = Number(t.pnl) || 0;
       overallPnL += pnlVal;
 
-      if (pnlVal > 0) winningTrades += 1;
-      else if (pnlVal < 0) losingTrades += 1;
+      if (pnlVal > 0) {
+        winningTrades += 1;
+        overallProfit += pnlVal;
+      } else if (pnlVal < 0) {
+        losingTrades += 1;
+        overallLoss += Math.abs(pnlVal);
+      }
 
       const tDate = new Date(t.tradeDate);
+
+      // Today
       if (tDate.toDateString() === todayStr) {
         todayPnL += pnlVal;
+        todayTrades += 1;
+        if (pnlVal > 0) {
+          todayWins += 1;
+          todayProfit += pnlVal;
+        } else if (pnlVal < 0) {
+          todayLosses += 1;
+          todayLoss += Math.abs(pnlVal);
+        }
       }
+
+      // Current Month
       if (tDate.getMonth() === currentMonth && tDate.getFullYear() === currentYear) {
         currentMonthPnL += pnlVal;
+        monthTrades += 1;
+        if (pnlVal > 0) {
+          monthWins += 1;
+          monthProfit += pnlVal;
+        } else if (pnlVal < 0) {
+          monthLosses += 1;
+          monthLoss += Math.abs(pnlVal);
+        }
+      }
+
+      // Last Month
+      if (tDate.getMonth() === lastMonth && tDate.getFullYear() === lastMonthYear) {
+        lastMonthPnL += pnlVal;
+        lastMonthTrades += 1;
+        if (pnlVal > 0) {
+          lastMonthWins += 1;
+          lastMonthProfit += pnlVal;
+        } else if (pnlVal < 0) {
+          lastMonthLosses += 1;
+          lastMonthLoss += Math.abs(pnlVal);
+        }
       }
     });
 
@@ -125,11 +190,29 @@ const DashboardPage = () => {
 
     return {
       overallPnL,
+      overallProfit,
+      overallLoss,
       todayPnL,
+      todayProfit,
+      todayLoss,
       currentMonthPnL,
+      monthProfit,
+      monthLoss,
+      lastMonthPnL,
+      lastMonthProfit,
+      lastMonthLoss,
       totalTrades,
       winningTrades,
       losingTrades,
+      todayTrades,
+      todayWins,
+      todayLosses,
+      monthTrades,
+      monthWins,
+      monthLosses,
+      lastMonthTrades,
+      lastMonthWins,
+      lastMonthLosses,
       winRate,
     };
   }, [filteredTrades]);
@@ -189,6 +272,7 @@ const DashboardPage = () => {
             { label: 'Stock / F&O', icon: LineChart },
             { label: 'Forex', icon: Briefcase },
             { label: 'Crypto', icon: Activity },
+            { label: 'Commodity', icon: Target },
           ].map((m) => {
             const IconComponent = m.icon;
             const isActive = activeMarket === m.label;
@@ -224,99 +308,11 @@ const DashboardPage = () => {
             </select>
             <ChevronDown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 absolute right-2.5 sm:right-3 top-2.5 sm:top-4 pointer-events-none" />
           </div>
-
-          <div className="relative flex-1 sm:flex-initial">
-            <select
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(e.target.value)}
-              className="w-full appearance-none bg-white border border-slate-200/80 hover:border-slate-300 rounded-xl sm:rounded-2xl px-3 py-2 sm:px-4 sm:py-3 pr-7 sm:pr-9 text-[11px] sm:text-sm font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 cursor-pointer shadow-2xs"
-            >
-              <option value="2026">2026</option>
-              <option value="2025">2025</option>
-              <option value="2024">2024</option>
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 absolute right-2.5 sm:right-3 top-2.5 sm:top-4 pointer-events-none" />
-          </div>
         </div>
       </div>
 
-      {/* 3. Executive KPI Cards Grid */}
-      <div className="flex flex-nowrap overflow-x-auto gap-2 pb-1.5 scrollbar-none snap-x snap-mandatory sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-5 sm:pb-0">
-        {/* Overall P&L */}
-        <div className="bg-white border border-slate-200/80 rounded-xl sm:rounded-3xl p-2 sm:p-5 md:p-6 shadow-2xs hover:shadow-md transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-w-[125px] w-[125px] sm:w-auto sm:min-w-0 shrink-0 sm:shrink snap-align-start">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-[8.5px] sm:text-xs md:text-sm font-semibold sm:font-extrabold text-slate-500 tracking-wider uppercase truncate">Overall P&L</span>
-            <div className="p-1 sm:p-2.5 rounded-md sm:rounded-xl bg-emerald-50 text-emerald-600 font-bold shrink-0">
-              <DollarSign className="w-3 h-3 sm:w-5 sm:h-5" />
-            </div>
-          </div>
-          <div className="mt-1 sm:mt-4 min-w-0">
-            <span className={`text-xs sm:text-2xl lg:text-2xl xl:text-3xl font-semibold sm:font-black font-mono tracking-tight block truncate ${displayStats.overallPnL >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-              {formatCurrency(displayStats.overallPnL || 0, currency, true)}
-            </span>
-          </div>
-          <div className="flex items-center gap-0.5 mt-1 pt-1 sm:mt-4 sm:pt-3 border-t border-slate-100 text-[8.5px] sm:text-xs md:text-sm font-semibold sm:font-bold text-slate-600">
-            <span className="truncate">Win Rate:</span>
-            <span className="font-bold sm:font-extrabold text-emerald-600 font-mono text-[9px] sm:text-sm">{displayStats.winRate || 0}%</span>
-          </div>
-        </div>
-
-        {/* Total Trades */}
-        <div className="bg-white border border-slate-200/80 rounded-xl sm:rounded-3xl p-2 sm:p-5 md:p-6 shadow-2xs hover:shadow-md transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-w-[125px] w-[125px] sm:w-auto sm:min-w-0 shrink-0 sm:shrink snap-align-start">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-[8.5px] sm:text-xs md:text-sm font-semibold sm:font-extrabold text-slate-500 tracking-wider uppercase truncate">Total Trades</span>
-            <div className="p-1 sm:p-2.5 rounded-md sm:rounded-xl bg-slate-100 text-slate-700 shrink-0">
-              <Layers className="w-3 h-3 sm:w-5 sm:h-5" />
-            </div>
-          </div>
-          <div className="mt-1 sm:mt-4 min-w-0">
-            <span className="text-xs sm:text-2xl lg:text-2xl xl:text-3xl font-semibold sm:font-black font-mono text-slate-900 tracking-tight block truncate">
-              {displayStats.totalTrades || 0}
-            </span>
-          </div>
-          <div className="flex items-center gap-0.5 mt-1 pt-1 sm:mt-4 sm:pt-3 border-t border-slate-100 text-[8.5px] sm:text-xs md:text-sm font-semibold sm:font-bold text-slate-600">
-            <span className="text-emerald-600 font-bold sm:font-extrabold truncate">{displayStats.winningTrades || 0}W</span>
-            <span>•</span>
-            <span className="text-rose-500 font-bold sm:font-extrabold truncate">{displayStats.losingTrades || 0}L</span>
-          </div>
-        </div>
-
-        {/* Today P&L */}
-        <div className="bg-white border border-slate-200/80 rounded-xl sm:rounded-3xl p-2 sm:p-5 md:p-6 shadow-2xs hover:shadow-md transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-w-[125px] w-[125px] sm:w-auto sm:min-w-0 shrink-0 sm:shrink snap-align-start">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-[8.5px] sm:text-xs md:text-sm font-semibold sm:font-extrabold text-slate-500 tracking-wider uppercase truncate">Today P&L</span>
-            <div className={`p-1 sm:p-2.5 rounded-md sm:rounded-xl shrink-0 ${displayStats.todayPnL >= 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-500'}`}>
-              {displayStats.todayPnL >= 0 ? <ArrowUpRight className="w-3 h-3 sm:w-5 sm:h-5" /> : <ArrowDownRight className="w-3 h-3 sm:w-5 sm:h-5" />}
-            </div>
-          </div>
-          <div className="mt-1 sm:mt-4 min-w-0">
-            <span className={`text-xs sm:text-2xl lg:text-2xl xl:text-3xl font-semibold sm:font-black font-mono tracking-tight block truncate ${displayStats.todayPnL > 0 ? 'text-emerald-600' : displayStats.todayPnL < 0 ? 'text-rose-600' : 'text-slate-800'}`}>
-              {formatCurrency(displayStats.todayPnL || 0, currency, true)}
-            </span>
-          </div>
-          <div className="flex items-center gap-0.5 mt-1 pt-1 sm:mt-4 sm:pt-3 border-t border-slate-100 text-[8.5px] sm:text-xs md:text-sm font-semibold sm:font-bold text-slate-400">
-            <span className="truncate">Today Net</span>
-          </div>
-        </div>
-
-        {/* Current Month P&L */}
-        <div className="bg-white border border-slate-200/80 rounded-xl sm:rounded-3xl p-2 sm:p-5 md:p-6 shadow-2xs hover:shadow-md transition-all duration-300 relative overflow-hidden group flex flex-col justify-between min-w-[125px] w-[125px] sm:w-auto sm:min-w-0 shrink-0 sm:shrink snap-align-start">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-[8.5px] sm:text-xs md:text-sm font-semibold sm:font-extrabold text-slate-500 tracking-wider uppercase truncate">Current Month</span>
-            <div className={`p-1 sm:p-2.5 rounded-md sm:rounded-xl shrink-0 ${displayStats.currentMonthPnL >= 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-500'}`}>
-              <Calendar className="w-3 h-3 sm:w-5 sm:h-5" />
-            </div>
-          </div>
-          <div className="mt-1 sm:mt-4 min-w-0">
-            <span className={`text-xs sm:text-2xl lg:text-2xl xl:text-3xl font-semibold sm:font-black font-mono tracking-tight block truncate ${displayStats.currentMonthPnL > 0 ? 'text-emerald-600' : displayStats.currentMonthPnL < 0 ? 'text-rose-600' : 'text-slate-800'}`}>
-              {formatCurrency(displayStats.currentMonthPnL || 0, currency, true)}
-            </span>
-          </div>
-          <div className="flex items-center gap-0.5 mt-1 pt-1 sm:mt-4 sm:pt-3 border-t border-slate-100 text-[8.5px] sm:text-xs md:text-sm font-semibold sm:font-bold text-slate-400">
-            <span className="truncate">Monthly Net</span>
-          </div>
-        </div>
-      </div>
+      {/* 3. Performance Snapshot (Overall, Today's & Monthly Breakdown) */}
+      <PerformanceSnapshot stats={displayStats} currency={currency} />
 
       {/* Row 2: Short Analysis & Behavioral Bias / Long vs Short Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-6">

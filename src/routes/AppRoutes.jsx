@@ -18,10 +18,12 @@ import ResetPasswordPage from '../pages/auth/ResetPasswordPage';
 
 // Admin Pages
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage';
+import AdminStrategyPage from '../pages/admin/AdminStrategyPage';
 import AdminUsersPage from '../pages/admin/AdminUsersPage';
 import AdminTradesPage from '../pages/admin/AdminTradesPage';
 import AdminReportsPage from '../pages/admin/AdminReportsPage';
 import AdminNotificationsPage from '../pages/admin/AdminNotificationsPage';
+import AdminEnrollmentPage from '../pages/admin/AdminEnrollmentPage';
 
 // Dashboard & App Pages
 import HomePage from '../pages/home/HomePage';
@@ -30,6 +32,8 @@ import AddTradePage from '../pages/journal/AddTradePage';
 import EditTradePage from '../pages/journal/EditTradePage';
 import TradeHistoryPage from '../pages/journal/TradeHistoryPage';
 import TradeDetailsPage from '../pages/journal/TradeDetailsPage';
+import StrategyBuilderPage from '../pages/journal/StrategyBuilderPage';
+import AddStrategyPage from '../pages/journal/AddStrategyPage';
 import PnlCalendarPage from '../pages/analytics/PnlCalendarPage';
 import ProfilePage from '../pages/profile/ProfilePage';
 import EditProfilePage from '../pages/profile/EditProfilePage';
@@ -67,6 +71,11 @@ const AppRoutes = () => {
           <Route path="/journal/history" element={<TradeHistoryPage />} />
           <Route path="/journal/trade/:id" element={<TradeDetailsPage />} />
           <Route path="/journal/:id" element={<TradeDetailsPage />} />
+          <Route path="/journal/strategies" element={<StrategyBuilderPage />} />
+          <Route path="/strategies" element={<StrategyBuilderPage />} />
+          <Route path="/journal/strategies/add" element={<AddStrategyPage />} />
+          <Route path="/strategies/new" element={<AddStrategyPage />} />
+          <Route path="/journal/strategies/edit/:id" element={<AddStrategyPage />} />
 
           {/* P&L Calendar Routes */}
           <Route path="/calendar" element={<PnlCalendarPage />} />
@@ -86,6 +95,7 @@ const AppRoutes = () => {
       <Route element={<AdminRoute />}>
         <Route element={<MainLayout />}>
           <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+          <Route path="/admin/strategies" element={<AdminStrategyPage />} />
           <Route path="/admin/users" element={<AdminUsersPage />} />
           <Route path="/admin/trades" element={<AdminTradesPage />} />
           <Route path="/admin/reports/overview" element={<AdminReportsPage />} />
@@ -94,6 +104,7 @@ const AppRoutes = () => {
           <Route path="/admin/reports" element={<Navigate to="/admin/reports/overview" replace />} />
           <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
           <Route path="/admin/notifications/send" element={<AdminNotificationsPage />} />
+          <Route path="/admin/enrollment" element={<AdminEnrollmentPage />} />
         </Route>
       </Route>
 

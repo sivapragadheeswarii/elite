@@ -5,6 +5,7 @@ import dashboardReducer from './slices/dashboardSlice';
 import analyticsReducer from './slices/analyticsSlice';
 import profileReducer from './slices/profileSlice';
 import accountReducer from './slices/accountSlice';
+import strategyReducer from './slices/strategySlice';
 
 export const store = configureStore({
   reducer: {
@@ -14,6 +15,7 @@ export const store = configureStore({
     analytics: analyticsReducer,
     profile: profileReducer,
     account: accountReducer,
+    strategy: strategyReducer,
   },
   devTools: import.meta.env.NODE_ENV !== 'production',
 });

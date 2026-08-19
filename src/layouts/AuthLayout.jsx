@@ -16,10 +16,10 @@ const AuthLayout = () => {
         </div>
         <div className="flex flex-col">
           <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-none">
-            Trade<span className="text-emerald-600 dark:text-[#10B981]">Journal</span>
+            EPTS <span className="text-emerald-600 dark:text-[#10B981] text-xs font-bold">SYSTEM</span>
           </h1>
           <p className="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-widest mt-1">
-            Trading Journal Workspace
+            Elite Performance Tracking System
           </p>
         </div>
       </Link>
@@ -30,7 +30,7 @@ const AuthLayout = () => {
       </div>
 
       <footer className="mt-8 text-xs font-semibold text-slate-400 dark:text-slate-500">
-        &copy; {new Date().getFullYear()} TradeJournal. All rights reserved.
+        &copy; {new Date().getFullYear()} Elite Performance Tracking System - EPTS. All rights reserved.
       </footer>
     </div>
   );

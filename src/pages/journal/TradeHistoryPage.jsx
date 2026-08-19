@@ -45,6 +45,7 @@ const TradeHistoryPage = () => {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(100);
 
   // Mobile Filter Drawer/Collapsible state
   const [isFilterOpenMobile, setIsFilterOpenMobile] = useState(false);
@@ -62,7 +63,7 @@ const TradeHistoryPage = () => {
   useEffect(() => {
     const filters = {
       page,
-      limit: 10,
+      limit: limit === 'All' ? 10000 : limit,
       ...(symbol && { symbol }),
       ...(market !== 'All' && { market }),
       ...(tradeType !== 'All' && { tradeType }),
@@ -72,14 +73,14 @@ const TradeHistoryPage = () => {
     };
 
     dispatch(fetchTrades(filters));
-  }, [dispatch, page, market, tradeType, status, startDate, endDate]);
+  }, [dispatch, page, limit, market, tradeType, status, startDate, endDate]);
 
   const handleSearchSubmit = (e) => {
     e?.preventDefault();
     setPage(1);
     const filters = {
       page: 1,
-      limit: 10,
+      limit: limit === 'All' ? 10000 : limit,
       ...(symbol && { symbol }),
       ...(market !== 'All' && { market }),
       ...(tradeType !== 'All' && { tradeType }),
@@ -98,7 +99,8 @@ const TradeHistoryPage = () => {
     setStartDate('');
     setEndDate('');
     setPage(1);
-    dispatch(fetchTrades({ page: 1, limit: 10 }));
+    setLimit(100);
+    dispatch(fetchTrades({ page: 1, limit: 100 }));
   };
 
   const handleDelete = async (id) => {
@@ -270,7 +272,7 @@ const TradeHistoryPage = () => {
               </div>
 
               {/* Outcome Status Filter */}
-              <div className="flex flex-col gap-1 col-span-2 lg:col-span-2">
+              <div className="flex flex-col gap-1 col-span-1">
                 <label className="text-[9px] sm:text-[10px] font-black text-slate-500 uppercase tracking-wider px-1">
                   Outcome Status
                 </label>
@@ -282,12 +284,35 @@ const TradeHistoryPage = () => {
                   }}
                   className="w-full bg-slate-50/60 border border-slate-200/90 rounded-xl sm:rounded-2xl px-2 sm:px-4 py-1.5 sm:py-2.5 text-[11px] sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all cursor-pointer truncate"
                 >
-                  <option value="All">All Statuses (Win, Loss, BE)</option>
+                  <option value="All">All Statuses</option>
                   {TRADE_STATUSES.map((s) => (
                     <option key={s} value={s}>
                       {s} Status
                     </option>
                   ))}
+                </select>
+              </div>
+
+              {/* Show Rows Limit Filter */}
+              <div className="flex flex-col gap-1 col-span-1">
+                <label className="text-[9px] sm:text-[10px] font-black text-slate-500 uppercase tracking-wider px-1">
+                  Show Rows
+                </label>
+                <select
+                  value={limit}
+                  onChange={(e) => {
+                    const val = e.target.value === 'All' ? 'All' : Number(e.target.value);
+                    setLimit(val);
+                    setPage(1);
+                  }}
+                  className="w-full bg-slate-50/60 border border-slate-200/90 rounded-xl sm:rounded-2xl px-2 sm:px-4 py-1.5 sm:py-2.5 text-[11px] sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all cursor-pointer truncate"
+                >
+                  <option value={10}>10 Rows</option>
+                  <option value={25}>25 Rows</option>
+                  <option value={50}>50 Rows</option>
+                  <option value={100}>100 Rows (Default)</option>
+                  <option value={250}>250 Rows</option>
+                  <option value="All">All History</option>
                 </select>
               </div>
             </div>

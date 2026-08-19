@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import * as authService from '../../services/authService';
 import { clearAccounts } from './accountSlice';
+import { clearStrategies } from './strategySlice';
 import toast from 'react-hot-toast';
 
 export const registerUser = createAsyncThunk(
@@ -9,7 +10,9 @@ export const registerUser = createAsyncThunk(
     try {
       const data = await authService.register(userData);
       localStorage.removeItem('trade_journal_accounts');
+      localStorage.removeItem('trade_journal_strategies');
       dispatch(clearAccounts());
+      dispatch(clearStrategies());
       toast.success(data.message || 'Registration successful!');
       return data.user;
     } catch (error) {
@@ -24,7 +27,9 @@ export const loginUser = createAsyncThunk(
     try {
       const data = await authService.login(userData);
       localStorage.removeItem('trade_journal_accounts');
+      localStorage.removeItem('trade_journal_strategies');
       dispatch(clearAccounts());
+      dispatch(clearStrategies());
       toast.success(data.message || 'Welcome back!');
       return data.user;
     } catch (error) {
@@ -39,7 +44,9 @@ export const adminLoginUser = createAsyncThunk(
     try {
       const data = await authService.adminLogin(adminData);
       localStorage.removeItem('trade_journal_accounts');
+      localStorage.removeItem('trade_journal_strategies');
       dispatch(clearAccounts());
+      dispatch(clearStrategies());
       toast.success(data.message || 'Admin Authentication successful!');
       return data.user;
     } catch (error) {
@@ -54,12 +61,16 @@ export const logoutUser = createAsyncThunk(
     try {
       await authService.logout();
       localStorage.removeItem('trade_journal_accounts');
+      localStorage.removeItem('trade_journal_strategies');
       dispatch(clearAccounts());
+      dispatch(clearStrategies());
       toast.success('Logged out successfully');
       return null;
     } catch (error) {
       localStorage.removeItem('trade_journal_accounts');
+      localStorage.removeItem('trade_journal_strategies');
       dispatch(clearAccounts());
+      dispatch(clearStrategies());
       return rejectWithValue(error.response?.data?.message || 'Logout failed');
     }
   }

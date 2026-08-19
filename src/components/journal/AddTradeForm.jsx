@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useSelector, useDispatch } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import {
@@ -33,9 +34,13 @@ import {
   ChevronDown,
   Wallet,
   Check,
+  Target,
+  ShieldCheck,
+  ExternalLink,
 } from 'lucide-react';
 import { formatCurrency, formatDateForInput } from '../../utils/formatters';
 import { fetchAccounts } from '../../redux/slices/accountSlice';
+import { fetchStrategies } from '../../redux/slices/strategySlice';
 import CreateAccountModal from '../account/CreateAccountModal';
 
 const MOOD_OPTIONS = [
@@ -55,7 +60,10 @@ const MOOD_OPTIONS = [
   { id: 'sad', label: 'Sad', emoji: '😔', bg: 'bg-indigo-50 text-indigo-700 border-indigo-200 ring-indigo-500' },
 ];
 
-const INITIAL_ENTRY_CONDITIONS = [
+const INITIAL_ENTRY_CONDITIONS = [];
+const INITIAL_EXIT_CONDITIONS = [];
+
+const LEGACY_ENTRY_DEFAULTS = [
   'Breakout',
   'Pullback / Retest',
   'Support / Resistance Bounce',
@@ -71,9 +79,15 @@ const INITIAL_ENTRY_CONDITIONS = [
   'Chart Pattern (Flag, Wedge, Triangle)',
   'News / Catalyst Momentum',
   'Scalp Momentum',
+  'Fibonacci retracement entry',
+  'News-based Entry',
+  'liquidity grab entry',
+  'Breakout of support/resistance',
+  'Trendline pullback entry',
+  'Trendline breakout Entry',
 ];
 
-const INITIAL_EXIT_CONDITIONS = [
+const LEGACY_EXIT_DEFAULTS = [
   'Target Reached (TP)',
   'Stop Loss Hit (SL)',
   'Trailing Stop',
@@ -90,18 +104,22 @@ const EXIT_CONDITIONS_STORAGE_KEY = 'trade_journal_exit_conditions';
 const loadSavedEntryConditions = () => {
   try {
     const saved = localStorage.getItem(ENTRY_CONDITIONS_STORAGE_KEY);
-    return saved ? JSON.parse(saved) : INITIAL_ENTRY_CONDITIONS;
+    if (!saved) return [];
+    const parsed = JSON.parse(saved);
+    return Array.isArray(parsed) ? parsed.filter((c) => !LEGACY_ENTRY_DEFAULTS.includes(c)) : [];
   } catch (err) {
-    return INITIAL_ENTRY_CONDITIONS;
+    return [];
   }
 };
 
 const loadSavedExitConditions = () => {
   try {
     const saved = localStorage.getItem(EXIT_CONDITIONS_STORAGE_KEY);
-    return saved ? JSON.parse(saved) : INITIAL_EXIT_CONDITIONS;
+    if (!saved) return [];
+    const parsed = JSON.parse(saved);
+    return Array.isArray(parsed) ? parsed.filter((c) => !LEGACY_EXIT_DEFAULTS.includes(c)) : [];
   } catch (err) {
-    return INITIAL_EXIT_CONDITIONS;
+    return [];
   }
 };
 
@@ -118,8 +136,15 @@ const loadSavedSymbols = () => {
 };
 
 const AddTradeForm = ({ onSubmit, loading = false, initialValues = null, isEdit = false }) => {
+  const navigate = useNavigate();
   const dispatch = useDispatch();
   const { accounts } = useSelector((state) => state.account);
+  const { strategies = [] } = useSelector((state) => state.strategy || {});
+
+  const [selectedStrategyId, setSelectedStrategyId] = useState('');
+  const [checkedStrategyRules, setCheckedStrategyRules] = useState({});
+  const [checkedStrategyConditions, setCheckedStrategyConditions] = useState({});
+  const [isRulesDone, setIsRulesDone] = useState(false);
 
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
   const [modalInitialStep, setModalInitialStep] = useState('accounts');
@@ -153,6 +178,7 @@ const AddTradeForm = ({ onSubmit, loading = false, initialValues = null, isEdit 
 
   useEffect(() => {
     dispatch(fetchAccounts());
+    dispatch(fetchStrategies());
   }, [dispatch]);
 
   // Form setup with React Hook Form
@@ -172,7 +198,7 @@ const AddTradeForm = ({ onSubmit, loading = false, initialValues = null, isEdit 
       symbol: '',
       tradeType: 'Buy',
       entryDate: formatDateForInput(new Date()),
-      entryCondition: 'Breakout',
+      entryCondition: '',
       tradingSession: 'Morning',
       strategyTradeType: 'Equity / Stock',
       analysisTimeframe: '1h',
@@ -184,7 +210,7 @@ const AddTradeForm = ({ onSubmit, loading = false, initialValues = null, isEdit 
       exitPrice: '',
       exitDate: formatDateForInput(new Date()),
       exitTime: '',
-      exitCondition: 'Target Reached (TP)',
+      exitCondition: '',
       pnlOverride: '',
       brokerageType: 'percentage', // 'fixed' | 'percentage'
       brokerageValue: '0.05',
@@ -282,6 +308,11 @@ const AddTradeForm = ({ onSubmit, loading = false, initialValues = null, isEdit 
   const selectedAnalysisTf = useWatch({ control, name: 'analysisTimeframe' });
   const selectedEntryTf = useWatch({ control, name: 'entryTimeframe' });
   const selectedExitCondition = useWatch({ control, name: 'exitCondition' });
+
+  // Derive selected strategy object by ID or matching name from Strategy Builder
+  const selectedStrategyObj = (strategies || []).find(
+    (s) => s._id === selectedStrategyId || (s.name && s.name.toLowerCase() === (selectedEntryCondition || '').trim().toLowerCase())
+  );
 
   // Custom condition states with LocalStorage persistence
   const [entryConditions, setEntryConditions] = useState(loadSavedEntryConditions);
@@ -408,6 +439,32 @@ const AddTradeForm = ({ onSubmit, loading = false, initialValues = null, isEdit 
     toast.success(`Exit condition "${cond}" added!`);
   };
 
+  // Handle Delete Entry Condition
+  const handleDeleteEntryCondition = (condToDelete) => {
+    const updated = entryConditions.filter((c) => c !== condToDelete);
+    setEntryConditions(updated);
+    try {
+      localStorage.setItem(ENTRY_CONDITIONS_STORAGE_KEY, JSON.stringify(updated));
+    } catch (e) {}
+    if (selectedEntryCondition === condToDelete) {
+      setValue('entryCondition', '');
+    }
+    toast.success(`Entry condition "${condToDelete}" removed`);
+  };
+
+  // Handle Delete Exit Condition
+  const handleDeleteExitCondition = (condToDelete) => {
+    const updated = exitConditions.filter((c) => c !== condToDelete);
+    setExitConditions(updated);
+    try {
+      localStorage.setItem(EXIT_CONDITIONS_STORAGE_KEY, JSON.stringify(updated));
+    } catch (e) {}
+    if (selectedExitCondition === condToDelete) {
+      setValue('exitCondition', '');
+    }
+    toast.success(`Exit condition "${condToDelete}" removed`);
+  };
+
   // Handle Screenshot Upload (Up to 3 images)
   const handleImageUpload = (e) => {
     const files = Array.from(e.target.files);
@@ -435,8 +492,23 @@ const AddTradeForm = ({ onSubmit, loading = false, initialValues = null, isEdit 
 
   // Submit Handler
   const handleFormSubmit = (data) => {
+    // Strategy Rule Verification Validation
+    if (selectedStrategyObj && selectedStrategyObj.rules && selectedStrategyObj.rules.length > 0) {
+      const totalRules = selectedStrategyObj.rules.length;
+      const satisfiedCount = Object.keys(checkedStrategyRules).filter((k) => checkedStrategyRules[k]).length;
+      if (satisfiedCount < totalRules) {
+        toast.error(
+          `Strategy Verification Required: You must satisfy all ${totalRules} rules of strategy "${selectedStrategyObj.name}" before logging this trade!`,
+          { duration: 5000 }
+        );
+        return;
+      }
+    }
+
     const payload = {
       ...data,
+      account: data.accountId || selectedAccountId,
+      accountName: selectedAccountObj?.accountName || selectedAccountObj?.brokerName || 'Zerodha',
       tradeDate: data.entryDate || data.tradeDate || new Date(),
       tradeType,
       quantity: entryQ,
@@ -447,6 +519,9 @@ const AddTradeForm = ({ onSubmit, loading = false, initialValues = null, isEdit 
       grossPnL,
       brokerageAmount: calculatedBrokerage,
       mood: selectedMood,
+      strategyId: selectedStrategyObj?._id || null,
+      strategyName: selectedStrategyObj?.name || data.entryCondition || '',
+      rulesSatisfied: selectedStrategyObj?.rules ? Object.keys(checkedStrategyRules).filter((k) => checkedStrategyRules[k]).length : 0,
     };
 
     onSubmit(payload);
@@ -507,8 +582,8 @@ const AddTradeForm = ({ onSubmit, loading = false, initialValues = null, isEdit 
                         <span className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
                           {selectedAccountObj.accountName}
                         </span>
-                        <span className="text-[10px] sm:text-xs text-slate-500 font-mono">
-                          Bal: ₹{(selectedAccountObj.currentBalance || selectedAccountObj.initialBalance || 0).toLocaleString()}
+                        <span className="text-[10px] sm:text-xs text-slate-500 font-medium">
+                          {selectedAccountObj.remark && selectedAccountObj.remark.trim() !== '' ? selectedAccountObj.remark : 'Live Trading Account'}
                         </span>
                       </div>
                     </div>
@@ -749,67 +824,339 @@ const AddTradeForm = ({ onSubmit, loading = false, initialValues = null, isEdit 
         </div>
 
         <div className="flex flex-col gap-3.5 sm:gap-5">
-          {/* Entry Condition * (Custom Floating Dropdown) */}
+          {/* Entry Condition * (Custom Input & Dropdown) */}
           <div className="flex flex-col gap-1 sm:gap-2 relative" ref={entryConditionRef}>
             <label className="text-[10px] sm:text-xs font-extrabold text-slate-800">
               Entry Condition <span className="text-rose-500">*</span>
             </label>
 
-            <div
-              onClick={() => setIsEntryConditionOpen(!isEntryConditionOpen)}
-              className="w-full bg-white border border-emerald-200/80 rounded-xl sm:rounded-2xl py-2.5 sm:py-3.5 px-3 sm:px-4 flex items-center justify-between text-xs font-semibold cursor-pointer shadow-2xs hover:border-emerald-400 transition-all select-none"
-            >
-              <span className={selectedEntryCondition ? 'text-slate-800 font-bold' : 'text-slate-400'}>
-                {selectedEntryCondition || 'Select Entry Condition'}
-              </span>
-              <ChevronDown className={`w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 transition-transform duration-200 stroke-[2.5] ${isEntryConditionOpen ? 'rotate-180' : ''}`} />
+            <div className="relative flex items-center">
+              <input
+                type="text"
+                placeholder="Enter or select entry condition..."
+                {...register('entryCondition')}
+                onClick={() => setIsEntryConditionOpen(true)}
+                className="w-full bg-white border border-emerald-200/80 rounded-xl sm:rounded-2xl py-2.5 sm:py-3.5 px-3 sm:px-4 pr-9 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-2xs"
+              />
+              <button
+                type="button"
+                onClick={() => setIsEntryConditionOpen(!isEntryConditionOpen)}
+                className="absolute right-3 p-1 text-emerald-600 hover:text-emerald-700 cursor-pointer"
+              >
+                <ChevronDown className={`w-4 h-4 transition-transform duration-200 stroke-[2.5] ${isEntryConditionOpen ? 'rotate-180' : ''}`} />
+              </button>
             </div>
 
             <button
               type="button"
               onClick={() => {
                 setIsEntryConditionOpen(false);
-                setShowAddEntryModal(true);
+                navigate('/journal/strategies');
               }}
-              className="text-[11px] sm:text-xs font-bold text-rose-500 hover:text-rose-600 cursor-pointer self-start flex items-center gap-1 transition-colors mt-0.5"
+              className="text-[11px] sm:text-xs font-bold text-emerald-600 hover:text-emerald-700 cursor-pointer self-start flex items-center gap-1 transition-colors mt-0.5"
             >
-              + Add new entry condition
+              + Add new entry condition (Strategy Builder)
             </button>
 
-            {/* Custom Entry Condition Floating Menu */}
+            {/* Custom Entry Condition Floating Menu with Strategy Builder Integration */}
             {isEntryConditionOpen && (
-              <div className="absolute left-0 right-0 top-[60px] sm:top-[72px] bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl shadow-xl z-30 overflow-hidden flex flex-col divide-y divide-slate-100 max-h-60 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
-                {entryConditions.map((cond) => (
-                  <div
-                    key={cond}
-                    onClick={() => {
-                      setValue('entryCondition', cond);
-                      setIsEntryConditionOpen(false);
-                    }}
-                    className={`px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between hover:bg-emerald-50/60 cursor-pointer transition-colors ${
-                      selectedEntryCondition === cond ? 'bg-emerald-50/80 text-emerald-700 font-extrabold' : 'text-slate-800 font-semibold'
-                    }`}
-                  >
-                    <span className="text-xs">{cond}</span>
-                    {selectedEntryCondition === cond && (
-                      <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 stroke-[2.5]" />
-                    )}
-                  </div>
-                ))}
+              <div className="absolute left-0 right-0 top-[65px] sm:top-[75px] bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl shadow-xl z-30 overflow-hidden flex flex-col divide-y divide-slate-100 max-h-72 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
+                {/* 1. Saved Strategies from Strategy Builder */}
+                {strategies && strategies.length > 0 && (
+                  <div className="flex flex-col">
+                    <div className="px-3 sm:px-4 py-2 bg-slate-50 border-b border-slate-100 text-[10px] sm:text-xs font-black text-slate-500 uppercase tracking-wider">
+                      <span>🎯 Saved Strategies (Strategy Builder)</span>
+                    </div>
 
-                <div
-                  onClick={() => {
-                    setIsEntryConditionOpen(false);
-                    setShowAddEntryModal(true);
-                  }}
-                  className="px-3 sm:px-4 py-2.5 sm:py-3 bg-emerald-50/70 hover:bg-emerald-100/70 border-t border-emerald-100 flex items-center gap-2 font-bold text-xs text-emerald-700 cursor-pointer transition-colors"
-                >
-                  <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 stroke-[2.5]" />
-                  <span>Add new condition...</span>
+                    {strategies.map((strat) => {
+                      const isSelected = selectedStrategyId === strat._id || selectedEntryCondition === strat.name;
+                      const ruleCount = strat.rules ? strat.rules.length : 0;
+                      const condCount = strat.conditions ? strat.conditions.length : 0;
+                      const isAdmin = strat.source === 'ADMIN';
+                      return (
+                        <div
+                          key={strat._id}
+                          onClick={() => {
+                            setValue('entryCondition', strat.name);
+                            setSelectedStrategyId(strat._id);
+                            setCheckedStrategyRules({});
+                            setCheckedStrategyConditions({});
+                            setIsEntryConditionOpen(false);
+                          }}
+                          className={`px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between hover:bg-emerald-50/70 cursor-pointer transition-colors ${
+                            isSelected ? 'bg-emerald-50 text-emerald-800 font-extrabold' : 'text-slate-800 font-semibold'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Target className={`w-4 h-4 shrink-0 ${isSelected ? 'text-emerald-600' : 'text-slate-400'}`} />
+                            <div className="flex flex-col min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs truncate font-bold">{strat.name}</span>
+                                <span
+                                  className={`text-[9px] font-extrabold px-1.5 py-0.2 rounded ${
+                                    isAdmin
+                                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                      : 'bg-purple-100 text-purple-800 border border-purple-200'
+                                  }`}
+                                >
+                                  {isAdmin ? 'Admin' : 'My Strategy'}
+                                </span>
+                              </div>
+                              {strat.segment && (
+                                <span className="text-[10px] text-slate-400 font-medium truncate">{strat.segment}</span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100/80 text-emerald-700">
+                              {condCount > 0 ? `${condCount} Cond / ` : ''}{ruleCount} {ruleCount === 1 ? 'Rule' : 'Rules'}
+                            </span>
+                            {isSelected && (
+                              <Check className="w-4 h-4 text-emerald-600 stroke-[2.5]" />
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* 2. Custom User Entry Conditions */}
+                {entryConditions.length > 0 && (
+                  <div className="flex flex-col">
+                    <div className="px-3 sm:px-4 py-1.5 bg-slate-50/80 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+                      Custom Entry Conditions
+                    </div>
+                    {entryConditions.map((cond) => (
+                      <div
+                        key={cond}
+                        onClick={() => {
+                          setValue('entryCondition', cond);
+                          setSelectedStrategyId('');
+                          setIsEntryConditionOpen(false);
+                        }}
+                        className={`px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between hover:bg-emerald-50/60 cursor-pointer transition-colors ${
+                          selectedEntryCondition === cond ? 'bg-emerald-50/80 text-emerald-700 font-extrabold' : 'text-slate-800 font-semibold'
+                        }`}
+                      >
+                        <span className="text-xs">{cond}</span>
+                        <div className="flex items-center gap-1.5">
+                          {selectedEntryCondition === cond && (
+                            <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 stroke-[2.5]" />
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteEntryCondition(cond);
+                            }}
+                            className="p-1 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors"
+                            title="Delete condition"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between p-2 sm:p-2.5 bg-emerald-50/50">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsEntryConditionOpen(false);
+                      navigate('/journal/strategies');
+                    }}
+                    className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-emerald-600 stroke-[2.5]" />
+                    <span>+ Strategy Builder</span>
+                  </button>
                 </div>
               </div>
             )}
           </div>
+
+          {/* Strategy Conditions & Rules Verification Checklist Card */}
+          {selectedStrategyObj && ((selectedStrategyObj.rules && selectedStrategyObj.rules.length > 0) || (selectedStrategyObj.conditions && selectedStrategyObj.conditions.length > 0)) && (
+            isRulesDone ? (
+              <div className="p-3.5 bg-emerald-50/80 border border-emerald-300 rounded-xl sm:rounded-2xl flex items-center justify-between shadow-2xs">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <Check className="w-4 h-4 stroke-[3]" />
+                  </div>
+                  <div>
+                    <span className="text-xs sm:text-sm font-extrabold text-emerald-950 block leading-tight">
+                      Strategy Conditions & Rules Confirmed for "{selectedStrategyObj.name}"
+                    </span>
+                    <span className="text-[11px] font-bold text-emerald-700">
+                      {Object.values(checkedStrategyConditions).filter(Boolean).length} / {selectedStrategyObj.conditions?.length || 0} conditions met • {Object.values(checkedStrategyRules).filter(Boolean).length} / {selectedStrategyObj.rules?.length || 0} rules satisfied
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsRulesDone(false)}
+                  className="text-[11px] font-extrabold text-emerald-800 hover:text-emerald-900 bg-white border border-emerald-300 px-3 py-1.5 rounded-xl shadow-2xs hover:bg-emerald-50 transition-all cursor-pointer"
+                >
+                  Edit Checklist
+                </button>
+              </div>
+            ) : (
+              <div className="p-3.5 sm:p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl sm:rounded-2xl flex flex-col gap-4 shadow-xs">
+                {/* Header Container with Responsive Flex Layout for Mobile */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-200/70 pb-3">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 stroke-[2.2] mt-0.5" />
+                    <div className="flex flex-col min-w-0 gap-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug">
+                          Strategy Verification: {selectedStrategyObj.name}
+                        </span>
+                        <span className={`text-[9px] font-black px-2 py-0.5 rounded-full uppercase shrink-0 ${selectedStrategyObj.source === 'ADMIN' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-purple-100 text-purple-800 border border-purple-200'}`}>
+                          {selectedStrategyObj.source === 'ADMIN' ? 'Admin Predefined' : 'My Strategy'}
+                        </span>
+                      </div>
+                      <span className="text-[10px] sm:text-xs text-slate-500 font-medium leading-normal">
+                        Track setup conditions met & rules followed (Optional for journaling)
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto pt-1 sm:pt-0 border-t sm:border-t-0 border-emerald-200/40">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const allConds = {};
+                        (selectedStrategyObj.conditions || []).forEach((_, idx) => {
+                          allConds[idx] = true;
+                        });
+                        setCheckedStrategyConditions(allConds);
+
+                        const allRules = {};
+                        (selectedStrategyObj.rules || []).forEach((_, idx) => {
+                          allRules[idx] = true;
+                        });
+                        setCheckedStrategyRules(allRules);
+                        toast.success('Checked all items!');
+                      }}
+                      className="flex-1 sm:flex-none justify-center text-[10px] sm:text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-white border border-emerald-200 px-3 py-1.5 rounded-lg shadow-2xs hover:bg-emerald-50 transition-colors cursor-pointer text-center"
+                    >
+                      Check All ✓
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsRulesDone(true);
+                        toast.success(`Strategy checklist confirmed & done!`);
+                      }}
+                      className="flex-1 sm:flex-none justify-center text-[10px] sm:text-xs font-black text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-600 px-3 py-1.5 rounded-lg shadow-xs transition-all cursor-pointer flex items-center justify-center gap-1 text-center"
+                    >
+                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                      <span>Done ✓</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Conditions Checklist Section */}
+                {selectedStrategyObj.conditions && selectedStrategyObj.conditions.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    <span className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider">
+                      📋 Setup Conditions Met ({Object.values(checkedStrategyConditions).filter(Boolean).length} / {selectedStrategyObj.conditions.length})
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {selectedStrategyObj.conditions.map((cond, idx) => {
+                        const isChecked = !!checkedStrategyConditions[idx];
+                        return (
+                          <div
+                            key={idx}
+                            onClick={() => {
+                              setCheckedStrategyConditions((prev) => ({ ...prev, [idx]: !prev[idx] }));
+                            }}
+                            className={`p-2.5 rounded-xl border flex items-center justify-between gap-2.5 cursor-pointer transition-all ${
+                              isChecked
+                                ? 'bg-white border-emerald-500 text-emerald-950 shadow-xs font-bold'
+                                : 'bg-white/80 border-slate-200/90 text-slate-700 hover:bg-white'
+                            }`}
+                          >
+                            <div className="flex items-start gap-2 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => {}}
+                                className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500 cursor-pointer shrink-0 mt-0.5"
+                              />
+                              <span className="text-xs font-semibold leading-snug break-words">{cond}</span>
+                            </div>
+                            {isChecked && <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[2.5] shrink-0" />}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Rules Checklist Section */}
+                {selectedStrategyObj.rules && selectedStrategyObj.rules.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    <span className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider">
+                      🛡️ Execution Rules Followed ({Object.values(checkedStrategyRules).filter(Boolean).length} / {selectedStrategyObj.rules.length})
+                    </span>
+                    <div className="flex flex-col gap-2">
+                      {selectedStrategyObj.rules.map((rule, idx) => {
+                        const isChecked = !!checkedStrategyRules[idx];
+                        return (
+                          <div
+                            key={idx}
+                            onClick={() => {
+                              setCheckedStrategyRules((prev) => ({ ...prev, [idx]: !prev[idx] }));
+                            }}
+                            className={`p-2.5 sm:p-3 rounded-xl border flex items-center justify-between gap-3 cursor-pointer transition-all ${
+                              isChecked
+                                ? 'bg-white border-purple-400 text-purple-950 shadow-xs font-bold'
+                                : 'bg-white/80 border-slate-200/90 text-slate-700 hover:bg-white'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => {}}
+                                className="w-4 h-4 text-purple-600 rounded focus:ring-purple-500 cursor-pointer shrink-0"
+                              />
+                              <span className="text-xs font-semibold leading-normal">{rule}</span>
+                            </div>
+                            {isChecked && <Check className="w-4 h-4 text-purple-600 stroke-[2.5] shrink-0" />}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between text-[11px] font-extrabold pt-1 border-t border-emerald-200/60">
+                  <span className="text-slate-600">
+                    Journaling Context Saved
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsRulesDone(true);
+                      toast.success(`Strategy checklist confirmed & done!`);
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center gap-1.5 shadow-md shadow-emerald-600/20 active:scale-95 transition-all cursor-pointer"
+                  >
+                    <Check className="w-4 h-4 stroke-[3]" />
+                    <span>Done ✓</span>
+                  </button>
+                </div>
+              </div>
+            )
+          )}
 
           {/* Row 1: Select Session * & Trade Type * */}
           <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
@@ -1182,20 +1529,27 @@ const AddTradeForm = ({ onSubmit, loading = false, initialValues = null, isEdit 
               </div>
             </div>
 
-            {/* Exit Condition * (Custom Floating Dropdown) */}
+            {/* Exit Condition * (Custom Floating Input & Dropdown) */}
             <div className="flex flex-col gap-1 sm:gap-1.5 relative" ref={exitConditionRef}>
               <label className="text-[10px] sm:text-xs font-extrabold text-slate-800">
                 Exit Condition <span className="text-rose-500">*</span>
               </label>
 
-              <div
-                onClick={() => setIsExitConditionOpen(!isExitConditionOpen)}
-                className="w-full bg-white border border-emerald-200/80 rounded-xl sm:rounded-2xl py-2.5 sm:py-3.5 px-3 sm:px-4 flex items-center justify-between text-xs font-semibold cursor-pointer shadow-2xs hover:border-emerald-400 transition-all select-none"
-              >
-                <span className={selectedExitCondition ? 'text-slate-800 font-bold' : 'text-slate-400'}>
-                  {selectedExitCondition || 'Select Exit Condition'}
-                </span>
-                <ChevronDown className={`w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 transition-transform duration-200 stroke-[2.5] ${isExitConditionOpen ? 'rotate-180' : ''}`} />
+              <div className="relative flex items-center">
+                <input
+                  type="text"
+                  placeholder="Enter or select exit condition..."
+                  {...register('exitCondition')}
+                  onClick={() => setIsExitConditionOpen(true)}
+                  className="w-full bg-white border border-emerald-200/80 rounded-xl sm:rounded-2xl py-2.5 sm:py-3.5 px-3 sm:px-4 pr-9 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-2xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => setIsExitConditionOpen(!isExitConditionOpen)}
+                  className="absolute right-3 p-1 text-emerald-600 hover:text-emerald-700 cursor-pointer"
+                >
+                  <ChevronDown className={`w-4 h-4 transition-transform duration-200 stroke-[2.5] ${isExitConditionOpen ? 'rotate-180' : ''}`} />
+                </button>
               </div>
 
               <button
@@ -1211,24 +1565,43 @@ const AddTradeForm = ({ onSubmit, loading = false, initialValues = null, isEdit 
 
               {/* Custom Floating Exit Condition Menu */}
               {isExitConditionOpen && (
-                <div className="absolute left-0 right-0 top-[60px] sm:top-[72px] bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl shadow-xl z-30 overflow-hidden flex flex-col divide-y divide-slate-100 max-h-56 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
-                  {exitConditions.map((cond) => (
-                    <div
-                      key={cond}
-                      onClick={() => {
-                        setValue('exitCondition', cond);
-                        setIsExitConditionOpen(false);
-                      }}
-                      className={`px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between hover:bg-emerald-50/60 cursor-pointer transition-colors ${
-                        selectedExitCondition === cond ? 'bg-emerald-50/80 text-emerald-700 font-extrabold' : 'text-slate-800 font-semibold'
-                      }`}
-                    >
-                      <span className="text-xs">{cond}</span>
-                      {selectedExitCondition === cond && (
-                        <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 stroke-[2.5]" />
-                      )}
+                <div className="absolute left-0 right-0 top-[65px] sm:top-[75px] bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl shadow-xl z-30 overflow-hidden flex flex-col divide-y divide-slate-100 max-h-56 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
+                  {exitConditions.length > 0 ? (
+                    exitConditions.map((cond) => (
+                      <div
+                        key={cond}
+                        onClick={() => {
+                          setValue('exitCondition', cond);
+                          setIsExitConditionOpen(false);
+                        }}
+                        className={`px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between hover:bg-emerald-50/60 cursor-pointer transition-colors ${
+                          selectedExitCondition === cond ? 'bg-emerald-50/80 text-emerald-700 font-extrabold' : 'text-slate-800 font-semibold'
+                        }`}
+                      >
+                        <span className="text-xs">{cond}</span>
+                        <div className="flex items-center gap-1.5">
+                          {selectedExitCondition === cond && (
+                            <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 stroke-[2.5]" />
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteExitCondition(cond);
+                            }}
+                            className="p-1 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors"
+                            title="Delete condition"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="px-3 sm:px-4 py-3 text-xs text-slate-400 font-medium">
+                      No custom exit conditions added yet. Type directly above or click below to add one.
                     </div>
-                  ))}
+                  )}
 
                   <div
                     onClick={() => {

@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   Briefcase,
   User,
+  
   Plus,
   Check,
   X,
@@ -280,7 +281,7 @@ const CreateAccountModal = ({
                 )}
                 <div>
                   <h2 className="text-sm sm:text-xl font-extrabold text-slate-900 tracking-tight">Add Trading Account</h2>
-                  <p className="text-[9.5px] sm:text-xs text-slate-500 font-medium">Set initial balances for market segments</p>
+                  <p className="text-[9.5px] sm:text-xs text-slate-500 font-medium">Create a new trading account</p>
                 </div>
               </div>
 
@@ -318,71 +319,6 @@ const CreateAccountModal = ({
                 )}
               </div>
 
-              {/* Forex */}
-              <div className="flex flex-col gap-0.5 sm:gap-1.5">
-                <label className="text-[9.5px] sm:text-xs font-bold text-slate-700 dark:text-[#94A3B8] uppercase tracking-wider">
-                  Forex Initial Balance
-                </label>
-                <div className="relative flex items-center">
-                  <div className="absolute left-2 sm:left-3 z-10 w-6 h-6 sm:w-8 sm:h-8 rounded-md sm:rounded-xl bg-blue-50 dark:bg-[#151F1A] border border-blue-200/60 dark:border-[#26382E] flex items-center justify-center text-blue-600 dark:text-blue-400 pointer-events-none">
-                    <Globe className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </div>
-                  <input
-                    type="number"
-                    step="any"
-                    placeholder="Forex Balance ($)"
-                    {...register('forexBalance')}
-                    className="w-full bg-slate-50 dark:bg-[#151F1A] border border-slate-200 dark:border-[#26382E] rounded-xl sm:rounded-2xl py-2 sm:py-3 pl-9 sm:pl-14 pr-3 sm:pr-4 text-[11px] sm:text-sm font-semibold text-slate-900 dark:text-[#F8FAFC] placeholder:text-slate-400 dark:placeholder:text-[#94A3B8] placeholder:text-[11px] sm:placeholder:text-sm focus:bg-white dark:focus:bg-[#101814] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-mono transition-all"
-                  />
-                </div>
-                <div className="flex items-center gap-1 text-[9px] sm:text-[11px] font-medium text-slate-500 dark:text-[#94A3B8] ml-0.5">
-                  <Info className="w-3 h-3 text-blue-500 shrink-0" />
-                  <span>Note: Enter amount in USD ($)</span>
-                </div>
-              </div>
-
-              {/* Crypto */}
-              <div className="flex flex-col gap-0.5 sm:gap-1.5">
-                <label className="text-[9.5px] sm:text-xs font-bold text-slate-700 dark:text-[#94A3B8] uppercase tracking-wider">
-                  Crypto Initial Balance
-                </label>
-                <div className="relative flex items-center">
-                  <div className="absolute left-2 sm:left-3 z-10 w-6 h-6 sm:w-8 sm:h-8 rounded-md sm:rounded-xl bg-purple-50 dark:bg-[#151F1A] border border-purple-200/60 dark:border-[#26382E] flex items-center justify-center text-purple-600 dark:text-purple-400 pointer-events-none">
-                    <Coins className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </div>
-                  <input
-                    type="number"
-                    step="any"
-                    placeholder="Crypto Balance ($)"
-                    {...register('cryptoBalance')}
-                    className="w-full bg-slate-50 dark:bg-[#151F1A] border border-slate-200 dark:border-[#26382E] rounded-xl sm:rounded-2xl py-2 sm:py-3 pl-9 sm:pl-14 pr-3 sm:pr-4 text-[11px] sm:text-sm font-semibold text-slate-900 dark:text-[#F8FAFC] placeholder:text-slate-400 dark:placeholder:text-[#94A3B8] placeholder:text-[11px] sm:placeholder:text-sm focus:bg-white dark:focus:bg-[#101814] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-mono transition-all"
-                  />
-                </div>
-                <div className="flex items-center gap-1 text-[9px] sm:text-[11px] font-medium text-slate-500 dark:text-[#94A3B8] ml-0.5">
-                  <Info className="w-3 h-3 text-purple-500 shrink-0" />
-                  <span>Note: Enter amount in USD ($)</span>
-                </div>
-              </div>
-
-              {/* Stock/F&O */}
-              <div className="flex flex-col gap-0.5 sm:gap-1.5">
-                <label className="text-[9.5px] sm:text-xs font-bold text-slate-700 dark:text-[#94A3B8] uppercase tracking-wider">
-                  Stock / F&O Initial Balance
-                </label>
-                <div className="relative flex items-center">
-                  <div className="absolute left-2 sm:left-3 z-10 w-6 h-6 sm:w-8 sm:h-8 rounded-md sm:rounded-xl bg-amber-50 dark:bg-[#151F1A] border border-amber-200/60 dark:border-[#26382E] flex items-center justify-center text-amber-700 dark:text-amber-400 pointer-events-none">
-                    <TrendingUp className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </div>
-                  <input
-                    type="number"
-                    step="any"
-                    placeholder="Stock/F&O Balance (₹)"
-                    {...register('stockBalance')}
-                    className="w-full bg-slate-50 dark:bg-[#151F1A] border border-slate-200 dark:border-[#26382E] rounded-xl sm:rounded-2xl py-2 sm:py-3 pl-9 sm:pl-14 pr-3 sm:pr-4 text-[11px] sm:text-sm font-semibold text-slate-900 dark:text-[#F8FAFC] placeholder:text-slate-400 dark:placeholder:text-[#94A3B8] placeholder:text-[11px] sm:placeholder:text-sm focus:bg-white dark:focus:bg-[#101814] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-mono transition-all"
-                  />
-                </div>
-              </div>
-
               {/* Remark */}
               <div className="flex flex-col gap-0.5 sm:gap-1.5">
                 <label className="text-[9.5px] sm:text-xs font-bold text-slate-700 dark:text-[#94A3B8] uppercase tracking-wider">
@@ -401,14 +337,14 @@ const CreateAccountModal = ({
                 </div>
               </div>
 
-              {/* Save Balances Button */}
+              {/* Save Account Button */}
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full mt-1 sm:mt-2 py-2 sm:py-3.5 px-4 sm:px-6 rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5 sm:gap-2 active:scale-[0.99]"
+                className="w-full mt-1 sm:mt-2 py-2.5 sm:py-3.5 px-4 sm:px-6 rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5 sm:gap-2 active:scale-[0.99]"
               >
                 <Check className="w-3.5 h-3.5 sm:w-5 sm:h-5 stroke-[2.5]" />
-                <span>Save Balances</span>
+                <span>Save Account</span>
               </button>
             </form>
           </div>

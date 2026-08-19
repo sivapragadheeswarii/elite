@@ -5,7 +5,7 @@ import { formatCurrency, formatDate } from '../../utils/formatters';
 import { ArrowRight, History, TrendingUp, TrendingDown, Eye } from 'lucide-react';
 
 const RecentActivity = ({ trades = [], currency = 'USD' }) => {
-  const displayTrades = trades.slice(0, 5);
+  const displayTrades = trades.slice(0, 10);
 
   return (
     <div className="-mx-4 sm:mx-0 bg-white dark:bg-[#0D1B15] border-y sm:border border-slate-200/80 dark:border-[#1F3A2E] rounded-none sm:rounded-3xl px-2.5 py-3 sm:p-6 md:p-8 shadow-2xs hover:shadow-md transition-all duration-300 flex flex-col gap-3 sm:gap-5">
@@ -17,7 +17,7 @@ const RecentActivity = ({ trades = [], currency = 'USD' }) => {
           </div>
           <div>
             <h2 className="text-xs sm:text-lg md:text-xl font-black text-slate-900 dark:text-[#F8FAFC] tracking-tight">Recent Activity</h2>
-            <p className="text-[10px] sm:text-xs md:text-sm text-slate-500 dark:text-[#94A3B8] font-semibold">Latest 5 logged trade positions</p>
+            <p className="text-[10px] sm:text-xs md:text-sm text-slate-500 dark:text-[#94A3B8] font-semibold">Recent logged trade positions</p>
           </div>
         </div>
 

@@ -43,8 +43,8 @@ const HomePage = () => {
         recentTrades={recentTrades}
       />
 
-      {/* 3. Performance Snapshot */}
-      <PerformanceSnapshot stats={stats} currency={currency} />
+      {/* 3. Performance Snapshot (Overall Performance only) */}
+      <PerformanceSnapshot stats={stats} currency={currency} showOnlyOverall={true} />
 
       {/* 3b. Weekly P&L Card matching Image 1 */}
       <WeeklyPnLCard currency={currency} />
